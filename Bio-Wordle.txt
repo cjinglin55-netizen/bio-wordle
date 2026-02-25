@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Biology Wordle</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #f3f4f6;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+  }
+
+  h1 {
+    margin-bottom: 5px;
+  }
+
+  #board {
+    display: grid;
+    gap: 5px;
+    margin: 20px auto;
+    width: 320px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+
+  .tile {
+    width: 60px;
+    height: 60px;
+    border: 2px solid #d3d6da;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: bold;
+    text-transform: uppercase;
+    background-color: white;
+  }
+
+  .correct { background-color: #6aaa64; color: white; border: none; }
+  .present { background-color: #c9b458; color: white; border: none; }
+  .absent  { background-color: #787c7e; color: white; border: none; }
+
+  #keyboard {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 6px;
+    max-width: 500px;
+    margin: 20px auto;
+  }
+
+  .key {
+    padding: 10px;
+    background-color: #d3d6da;
+    border-radius: 4px;
+    cursor: pointer;
+    user-select: none;
+    font-weight: bold;
+  }
+
+  .key:hover {
+    background-color: #bcbfc4;
+  }
+
+  button {
+    padding: 8px 16px;
+    font-size: 14px;
+    margin-top: 10px;
+    cursor: pointer;
+  }
+
+  #message {
+    font-weight: bold;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🧬 Biology Wordle</h1>
+<p>Guess the 5-letter biology term</p>
+
+<div id="board"></div>
+<div id="keyboard"></div>
+
+<button onclick="resetGame()">Reset Game</button>
+<p id="message"></p>
+
+<script>
+const words = [
+  "CELLS","GENES","MITOS","MEIOS","VIRUS",
+  "FUNGI","ORGAN","TISSU","ENZYM","CHROM",
+  "PLANT","BLOOD","HEART","BRAIN","PROTE"
+];
+
+let secretWord = words[Math.floor(Math.random() * words.length)];
+let currentRow = 0;
+let currentGuess = "";
+const maxRows = 6;
+
+const board = document.getElementById("board");
+const keyboard = document.getElementById("keyboard");
+const message = document.getElementById("message");
+
+// Build Board
+for (let i = 0; i < maxRows; i++) {
+  const row = document.createElement("div");
+  row.classList.add("row");
+  for (let j = 0; j < 5; j++) {
+    const tile = document.createElement("div");
+    tile.classList.add("tile");
+    row.appendChild(tile);
+  }
+  board.appendChild(row);
+}
+
+// Build Keyboard
+const keys = "QWERTYUIOPASDFGHJKLZXCVBNM";
+keys.split("").forEach(letter => {
+  const key = document.createElement("div");
+  key.textContent = letter;
+  key.classList.add("key");
+  key.onclick = () => addLetter(letter);
+  keyboard.appendChild(key);
+});
+
+function addLetter(letter) {
+  if (currentGuess.length < 5 && currentRow < maxRows) {
+    currentGuess += letter;
+    updateBoard();
+  }
+}
+
+function updateBoard() {
+  const row = board.children[currentRow];
+  for (let i = 0; i < 5; i++) {
+    row.children[i].textContent = currentGuess[i] || "";
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (currentRow >= maxRows) return;
+
+  if (e.key === "Enter") submitGuess();
+  else if (e.key === "Backspace") {
+    currentGuess = currentGuess.slice(0, -1);
+    updateBoard();
+  }
+  else if (/^[a-zA-Z]$/.test(e.key) && currentGuess.length < 5) {
+    currentGuess += e.key.toUpperCase();
+    updateBoard();
+  }
+});
+
+function submitGuess() {
+  if (currentGuess.length !== 5) {
+    message.textContent = "Enter a 5-letter word.";
+    return;
+  }
+
+  const row = board.children[currentRow];
+  const secretArray = secretWord.split("");
+  const guessArray = currentGuess.split("");
+  const letterCount = {};
+
+  // Count letters in secret word
+  secretArray.forEach(letter => {
+    letterCount[letter] = (letterCount[letter] || 0) + 1;
+  });
+
+  // First pass (correct)
+  for (let i = 0; i < 5; i++) {
+    if (guessArray[i] === secretArray[i]) {
+      row.children[i].classList.add("correct");
+      letterCount[guessArray[i]]--;
+    }
+  }
+
+  // Second pass (present / absent)
+  for (let i = 0; i < 5; i++) {
+    if (!row.children[i].classList.contains("correct")) {
+      if (letterCount[guessArray[i]] > 0) {
+        row.children[i].classList.add("present");
+        letterCount[guessArray[i]]--;
+      } else {
+        row.children[i].classList.add("absent");
+      }
+    }
+  }
+
+  if (currentGuess === secretWord) {
+    message.textContent = "Correct! 🎉";
+    return;
+  }
+
+  currentRow++;
+  currentGuess = "";
+
+  if (currentRow === maxRows) {
+    message.textContent = "Game Over! The word was " + secretWord;
+  }
+}
+
+function resetGame() {
+  secretWord = words[Math.floor(Math.random() * words.length)];
+  currentRow = 0;
+  currentGuess = "";
+  message.textContent = "";
+
+  document.querySelectorAll(".tile").forEach(tile => {
+    tile.textContent = "";
+    tile.className = "tile";
+  });
+}
+</script>
+
+</body>
+</html>
